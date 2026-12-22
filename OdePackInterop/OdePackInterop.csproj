@@ -30,6 +30,16 @@
         <NoWarn>1701;1702;NU5100</NoWarn>
     </PropertyGroup>
 
+    <PropertyGroup>
+        <LocalPackageFeed>$(MSBuildThisFileDirectory)../../Packages</LocalPackageFeed>
+    </PropertyGroup>
+
+    <!-- Never overwrites: NuGet caches by id and version, so changed bits need a new version. -->
+    <Target Name="PublishToLocalFeed" AfterTargets="Pack" Condition="Exists('$(LocalPackageFeed)') And !Exists('$(LocalPackageFeed)/$(PackageId).$(PackageVersion).nupkg')">
+        <Copy SourceFiles="$(PackageOutputPath)$(PackageId).$(PackageVersion).nupkg" DestinationFolder="$(LocalPackageFeed)" />
+        <Message Importance="high" Text="Published $(PackageId).$(PackageVersion) to $(LocalPackageFeed)" />
+    </Target>
+
     <Target Name="PostBuild" AfterTargets="PostBuildEvent">
         <Exec Command="copy &quot;$(ProjectDir)..\ODEPACK\x64\Release\OdePack.dll&quot; &quot;$(TargetDir)&quot;" />
     </Target>
