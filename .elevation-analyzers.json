@@ -1,0 +1,9 @@
+// What the Softellect elevation analyzers (ELEV001-ELEV027) apply to in this repository: its F# only.
+// How it works: C:/GitHub/Softellect/Analyzers/README.md. Edit the code to clear a finding, not this file.
+{
+    "inScopePatterns": [ "^OdePack" ],
+    "ownAssemblyPatterns": [ "^OdePack", "^Softellect\\." ],
+    // Declared in OdePackInteropFSharpTest/Elevation.fs.
+    "boundaryAttributeName": "OdePackInteropFSharpTest.ElevationBoundaryAttribute",
+    "numericCarrierAttributeName": "OdePackInteropFSharpTest.NumericCarrierAttribute"
+}

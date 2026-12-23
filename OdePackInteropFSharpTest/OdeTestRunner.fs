@@ -12,12 +12,67 @@ open Softellect.OdePackInterop.SolverDescriptors
 
 module OdeTestRunner =
 
-    let defaultNumberOfPairs = 50_000
-    let defaultMakeNonNegative = true
-    let fwdCoeff = 1.0
-    let bkwCoeff = 0.1
-    let startTime = 0.0
-    let endTime = 1.0e06
+    [<NumericCarrier("the values of all variables, handed to the native solver as one array of doubles")>]
+    type StateVector =
+        | StateVector of float[]
+
+        member this.value = let (StateVector v) = this in v
+
+
+    type NumberOfEquations =
+        | NumberOfEquations of int
+
+        member this.value = let (NumberOfEquations v) = this in v
+
+        member this.initialValues : StateVector =
+            StateVector [| for i in 0 .. this.value - 1 -> if i = 0 then 10.0 else 0.0 |]
+
+
+    /// The number of reversible reactions y[2i] <-> y[2i + 1] + y[2i + 2] in the chain.
+    type NumberOfPairs =
+        | NumberOfPairs of int
+
+        member this.value = let (NumberOfPairs v) = this in v
+        member this.numberOfEquations : NumberOfEquations = NumberOfEquations (2 * this.value + 1)
+
+
+    /// What the derivative does with the values that the solver drove below zero.
+    type NegativeValueTreatment =
+        | NegativeAsZero
+        | NegativeAsIs
+
+        /// The answer to "make non-negative" as the program prints it.
+        member this.makeNonNegativeText : string =
+            match this with
+            | NegativeAsZero -> "True"
+            | NegativeAsIs -> "False"
+
+
+    type RateCoefficient =
+        | RateCoefficient of float
+
+        member this.value = let (RateCoefficient v) = this in v
+
+
+    type SolverTime =
+        | SolverTime of float
+
+        member this.value = let (SolverTime v) = this in v
+
+
+    /// The wall clock time that one run of the solver took.
+    type ElapsedTime =
+        | ElapsedTime of TimeSpan
+
+        member this.value = let (ElapsedTime v) = this in v
+
+
+    let defaultNumberOfPairs = NumberOfPairs 50_000
+    let defaultNegativeValueTreatment = NegativeAsZero
+    let fwdCoeff = RateCoefficient 1.0
+    let bkwCoeff = RateCoefficient 0.1
+    let startTime = SolverTime 0.0
+    let endTime = SolverTime 1.0e06
 
 
     type SolverType =
@@ -40,11 +95,21 @@ module OdeTestRunner =
             | ChordWithDiagonalJacobian -> 3
 
 
-    let private f (p: bool, neq : int, x : nativeptr<double>, dx : nativeptr<double>) =
-        let numberOfPairs = (neq / 2) - 1
-        let g i = NativePtr.get x i
+    [<ElevationBoundary(nameof InteropBoundary, "reads the native state vector the DLSODE callback receives")>]
+    let private readState (neq : int) (x : nativeptr<double>) : float[] =
+        [| for i in 0.. neq - 1 -> NativePtr.get x i |]
+
+
+    [<ElevationBoundary(nameof InteropBoundary, "reads the native state vector the DLSODE callback receives")>]
+    let private readNonNegativeState (neq : int) (x : nativeptr<double>) : float[] =
+        [| for i in 0.. neq - 1 -> max 0.0 (NativePtr.get x i) |]
+
+
+    let private f (y : float[], dx : nativeptr<double>) : unit =
+        let numberOfPairs = (y.Length / 2) - 1
+        let fwdCoeff = fwdCoeff.value
+        let bkwCoeff = bkwCoeff.value
         let s i v = NativePtr.set dx i v
-        let y = [| for i in 0.. neq - 1 -> if p then max 0.0 (g i) else (g i) |]
 
         s 0 (2.0 * (-fwdCoeff * y.[0] + bkwCoeff * y.[1] * y.[2]))
         s 1 (fwdCoeff * y.[0] - bkwCoeff * y.[1] * y.[2])
@@ -56,11 +121,16 @@ module OdeTestRunner =
         s (2 * numberOfPairs + 2) (fwdCoeff * y.[2 * numberOfPairs] - bkwCoeff * y.[2 * numberOfPairs + 1] * y.[2 * numberOfPairs + 2])
 
 
-    let createInterop p = Interop.F(fun n _ y dy -> f(p, n, y, dy))
-    let getInitialValues n = [| for i in 0 .. n - 1 -> if i = 0 then 10.0 else 0.0 |]
+    type NegativeValueTreatment with
+
+        /// A new callback for the native solver on every call.
+        member this.createInterop () : Interop.F =
+            match this with
+            | NegativeAsZero -> Interop.F(fun n _ y dy -> f(readNonNegativeState n y, dy))
+            | NegativeAsIs -> Interop.F(fun n _ y dy -> f(readState n y, dy))
 
 
-    let outputResult (r : SolverResult) (e : TimeSpan) =
+    let outputResult (r : SolverResult) (e : ElapsedTime) : unit =
         let n = if r.NumberOfEquations <= 1001 then r.NumberOfEquations else 100
         printfn $"At t = {r.EndTime:N2}\n    Total = {r.X |> Array.sum}"
 
@@ -70,4 +140,4 @@ module OdeTestRunner =
         let steps = if r.Steps > 0 then $"{r.Steps:N0}" else "<unknown>"
         printfn $"No. steps = {steps}, No. f-s = {r.FuncCalls:N0}, No. J-s = {r.JacobianCalls:N0}"
 
-        printfn $"Elapsed: {e}\n\n"
+        printfn $"Elapsed: {e.value}\n\n"

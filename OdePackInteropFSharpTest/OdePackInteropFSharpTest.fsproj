@@ -7,6 +7,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <Compile Include="Elevation.fs" />
         <Compile Include="OdeTestRunner.fs" />
         <Compile Include="Program.fs" />
     </ItemGroup>

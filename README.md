@@ -138,3 +138,6 @@ This makes the following combinations as clear winners:
 
 # Compiler and build
 [Intel FORTRAN compiler](https://software.intel.com/content/www/us/en/develop/tools/oneapi/components/fortran-compiler.html) was used to compile FORTRAN code. File `ODEPACK\dependencies.txt` contains dependencies of compiled DLL and folder `DLLs` contains some of them. Solution was tested only in `x64` mode and Release mode is recommended as it is not possible to debug in FORTRAN code from C# interop anyway.
+
+# Code analysis
+The F# project `OdePackInteropFSharpTest` is held to the Softellect elevation analyzers (`Softellect.Analyzers`), version 10.1.405.171. File `.elevation-analyzers.json` says what they apply to. The instructions for running them and for fixing what they find are in `C:/GitHub/Softellect/Analyzers/README.md`.
