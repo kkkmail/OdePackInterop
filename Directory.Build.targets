@@ -1,0 +1,17 @@
+<Project InitialTargets="OdePackRequireVersion">
+
+  <!-- An InitialTarget, so a restore or a pack under a wrong version fails too. -->
+  <Target Name="OdePackRequireVersion">
+    <Error Code="ODEVERSION" Condition="'$(OdePackVersion)' == ''" Text="No four-part odePackBuildNumber found in OdePackInterop/BuildInfo.ps1, which PreBuild/IncrementBuildNumber.fsx writes." />
+    <Error Code="ODEVERSION" Condition="!$(OdePackVersion.StartsWith('$(FSharpCoreImplicitPackageVersion).'))" Text="The version $(OdePackVersion) does not start with the FSharp.Core version $(FSharpCoreImplicitPackageVersion) of the root Directory.Build.props. Delete OdePackInterop/.version-update-lock and run 'dotnet fsi PreBuild/IncrementBuildNumber.fsx'." />
+  </Target>
+
+  <!--
+    A bump is asked for by deleting the lock and taken by the command, never by a build: MSBuild has read the version
+    before any target runs.
+  -->
+  <Target Name="OdePackRefusePendingVersionBump" BeforeTargets="CoreCompile" Condition="!Exists('$(MSBuildThisFileDirectory)OdePackInterop\.version-update-lock')">
+    <Error Code="BUMPPENDING" Text="OdePackInterop/.version-update-lock is missing: a bump was asked for and not taken. Run 'dotnet fsi PreBuild/IncrementBuildNumber.fsx' first; a build never bumps." />
+  </Target>
+
+</Project>

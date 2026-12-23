@@ -139,5 +139,8 @@ This makes the following combinations as clear winners:
 # Compiler and build
 [Intel FORTRAN compiler](https://software.intel.com/content/www/us/en/develop/tools/oneapi/components/fortran-compiler.html) was used to compile FORTRAN code. File `ODEPACK\dependencies.txt` contains dependencies of compiled DLL and folder `DLLs` contains some of them. Solution was tested only in `x64` mode and Release mode is recommended as it is not possible to debug in FORTRAN code from C# interop anyway.
 
+# Versions
+The version is `<FSharp.Core version>.<build>`, for example `10.1.405.31`: the scheme of the Softellect packages. The build number only goes up. No project file carries a version number; `OdePackInterop/BuildInfo.ps1` holds it and the root `Directory.Build.props` reads it. To take the next version, delete `OdePackInterop/.version-update-lock`, run `dotnet fsi PreBuild/IncrementBuildNumber.fsx`, then build. A build refuses to compile while the lock is missing. To move to a newer FSharp.Core, change `FSharpCoreImplicitPackageVersion` in the root `Directory.Build.props` and take a bump.
+
 # Code analysis
 The F# project `OdePackInteropFSharpTest` is held to the Softellect elevation analyzers (`Softellect.Analyzers`), version 10.1.405.171. File `.elevation-analyzers.json` says what they apply to. The instructions for running them and for fixing what they find are in `C:/GitHub/Softellect/Analyzers/README.md`.

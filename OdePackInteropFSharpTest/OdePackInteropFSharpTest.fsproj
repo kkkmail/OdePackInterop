@@ -16,8 +16,4 @@
         <ProjectReference Include="..\OdePackInterop\OdePackInterop.csproj" />
     </ItemGroup>
 
-    <ItemGroup>
-        <PackageReference Update="FSharp.Core" Version="10.1.405" />
-    </ItemGroup>
-
 </Project>
