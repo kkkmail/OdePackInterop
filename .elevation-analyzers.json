@@ -4,6 +4,5 @@
     "inScopePatterns": [ "^OdePack" ],
     "ownAssemblyPatterns": [ "^OdePack", "^Softellect\\." ],
     // Declared in OdePackInteropFSharpTest/Elevation.fs.
-    "boundaryAttributeName": "OdePackInteropFSharpTest.ElevationBoundaryAttribute",
-    "numericCarrierAttributeName": "OdePackInteropFSharpTest.NumericCarrierAttribute"
+    "boundaryAttributeName": "OdePackInteropFSharpTest.ElevationBoundaryAttribute"
 }

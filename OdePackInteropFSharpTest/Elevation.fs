@@ -2,7 +2,7 @@
 
 open System
 
-// The marks the elevation analyzers match by full name, as .elevation-analyzers.json names them. Copied from
+// The mark the elevation analyzers match by full name, as .elevation-analyzers.json names it. Copied from
 // Softellect.Sys (Sys/Elevation.fs), so that this program takes no dependency on Softellect.
 
 
@@ -10,9 +10,6 @@ open System
 type ElevationBoundaryKind =
     /// Files, the console and the process entry point.
     | IoBoundary
-
-    /// Low-level interop shapes.
-    | InteropBoundary
 
 
 /// Marks a declaration where a bare primitive is legitimate because it is really read or written there.
@@ -27,15 +24,4 @@ type ElevationBoundaryAttribute(kind : string, reason : string) =
     member this.Kind = kind
 
     /// Why this boundary is legitimate.
-    member this.Reason = reason
-
-
-/// Declares a numeric carrier: a type that holds primitives on purpose because they are its numbers.
-///
-///   reason - why this type carries primitives; must not be empty.
-[<AttributeUsage(AttributeTargets.Class ||| AttributeTargets.Struct, AllowMultiple = false)>]
-type NumericCarrierAttribute(reason : string) =
-    inherit Attribute()
-
-    /// Why this type carries primitives.
     member this.Reason = reason

@@ -12,7 +12,7 @@ open Softellect.OdePackInterop.SolverDescriptors
 
 module OdeTestRunner =
 
-    [<NumericCarrier("the values of all variables, handed to the native solver as one array of doubles")>]
+    /// The values of all variables, one array of doubles, as the native solver takes them.
     type StateVector =
         | StateVector of float[]
 
@@ -95,21 +95,37 @@ module OdeTestRunner =
             | ChordWithDiagonalJacobian -> 3
 
 
-    [<ElevationBoundary(nameof InteropBoundary, "reads the native state vector the DLSODE callback receives")>]
-    let private readState (neq : int) (x : nativeptr<double>) : float[] =
-        [| for i in 0.. neq - 1 -> NativePtr.get x i |]
+    /// A state vector in the memory of the native solver, as the DLSODE callback receives it.
+    [<Struct>]
+    type private NativeStateVector =
+        | NativeStateVector of nativeptr<double>
+
+        member this.value = let (NativeStateVector v) = this in v
+
+        member this.read (neq : NumberOfEquations) : StateVector =
+            let x = this.value
+            StateVector [| for i in 0.. neq.value - 1 -> NativePtr.get x i |]
+
+        member this.readNonNegative (neq : NumberOfEquations) : StateVector =
+            let x = this.value
+            StateVector [| for i in 0.. neq.value - 1 -> max 0.0 (NativePtr.get x i) |]
 
 
-    [<ElevationBoundary(nameof InteropBoundary, "reads the native state vector the DLSODE callback receives")>]
-    let private readNonNegativeState (neq : int) (x : nativeptr<double>) : float[] =
-        [| for i in 0.. neq - 1 -> max 0.0 (NativePtr.get x i) |]
+    /// The memory of the native solver that the DLSODE callback writes the derivative of the state into.
+    [<Struct>]
+    type private NativeDerivativeVector =
+        | NativeDerivativeVector of nativeptr<double>
+
+        member this.value = let (NativeDerivativeVector v) = this in v
+        member this.write (i : int) (v : double) : unit = NativePtr.set this.value i v
 
 
-    let private f (y : float[], dx : nativeptr<double>) : unit =
+    let private f (state : StateVector, derivative : NativeDerivativeVector) : unit =
+        let y = state.value
         let numberOfPairs = (y.Length / 2) - 1
         let fwdCoeff = fwdCoeff.value
         let bkwCoeff = bkwCoeff.value
-        let s i v = NativePtr.set dx i v
+        let s i v = derivative.write i v
 
         s 0 (2.0 * (-fwdCoeff * y.[0] + bkwCoeff * y.[1] * y.[2]))
         s 1 (fwdCoeff * y.[0] - bkwCoeff * y.[1] * y.[2])
@@ -126,8 +142,18 @@ module OdeTestRunner =
         /// A new callback for the native solver on every call.
         member this.createInterop () : Interop.F =
             match this with
-            | NegativeAsZero -> Interop.F(fun n _ y dy -> f(readNonNegativeState n y, dy))
-            | NegativeAsIs -> Interop.F(fun n _ y dy -> f(readState n y, dy))
+            | NegativeAsZero ->
+                Interop.F(fun n _ y dy ->
+                    let neq = NumberOfEquations n
+                    let state = NativeStateVector y
+                    let derivative = NativeDerivativeVector dy
+                    f (state.readNonNegative neq, derivative))
+            | NegativeAsIs ->
+                Interop.F(fun n _ y dy ->
+                    let neq = NumberOfEquations n
+                    let state = NativeStateVector y
+                    let derivative = NativeDerivativeVector dy
+                    f (state.read neq, derivative))
 
 
     let outputResult (r : SolverResult) (e : ElapsedTime) : unit =
