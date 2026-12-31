@@ -14,8 +14,6 @@
         <RepositoryUrl>https://github.com/kkkmail/OdePackInterop</RepositoryUrl>
         <Description>C# / F# NET10 interop with FORTRAN ODE Solver DLSODE (https://computing.llnl.gov/projects/odepack, https://www.netlib.org/odepack/) aimed at solving very large systems of potentially stiff ODEs (like chemical systems) where the number of variables is very large (on the order of 10^5 and more).</Description>
         <PackageId>Softellect.OdePackInterop</PackageId>
-        <Version>10.0.100.29</Version>
-        <PackageVersion>10.0.100.29</PackageVersion>
         <AssemblyName>Softellect.OdePackInterop</AssemblyName>
         <RootNamespace>Softellect.OdePackInterop</RootNamespace>
         <PackageReleaseNotes>Added methods to specify tolerance parameters.</PackageReleaseNotes>
@@ -29,6 +27,16 @@
     <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
         <NoWarn>1701;1702;NU5100</NoWarn>
     </PropertyGroup>
+
+    <PropertyGroup>
+        <LocalPackageFeed>$(MSBuildThisFileDirectory)../../Packages</LocalPackageFeed>
+    </PropertyGroup>
+
+    <!-- Never overwrites: NuGet caches by id and version, so changed bits need a new version. -->
+    <Target Name="PublishToLocalFeed" AfterTargets="Pack" Condition="Exists('$(LocalPackageFeed)') And !Exists('$(LocalPackageFeed)/$(PackageId).$(PackageVersion).nupkg')">
+        <Copy SourceFiles="$(PackageOutputPath)$(PackageId).$(PackageVersion).nupkg" DestinationFolder="$(LocalPackageFeed)" />
+        <Message Importance="high" Text="Published $(PackageId).$(PackageVersion) to $(LocalPackageFeed)" />
+    </Target>
 
     <Target Name="PostBuild" AfterTargets="PostBuildEvent">
         <Exec Command="copy &quot;$(ProjectDir)..\ODEPACK\x64\Release\OdePack.dll&quot; &quot;$(TargetDir)&quot;" />

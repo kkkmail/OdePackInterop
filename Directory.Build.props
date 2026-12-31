@@ -1,0 +1,20 @@
+<Project>
+
+  <!--
+    The one FSharp.Core version. It is also the first three parts of the version below, so moving it needs a bump
+    (Directory.Build.targets checks).
+  -->
+  <PropertyGroup>
+    <FSharpCoreImplicitPackageVersion>10.1.405</FSharpCoreImplicitPackageVersion>
+  </PropertyGroup>
+
+  <!--
+    The version of the package and of every assembly, <FSharp.Core version>.<build>: the scheme of STL's slow ring. It is
+    read from the file PreBuild/IncrementBuildNumber.fsx writes; no project carries a version number.
+  -->
+  <PropertyGroup>
+    <OdePackVersion>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)OdePackInterop\BuildInfo.ps1')), '(?&lt;=\$global:odePackBuildNumber\s*=\s*")\d+(\.\d+){3}(?=")').Value)</OdePackVersion>
+    <Version>$(OdePackVersion)</Version>
+  </PropertyGroup>
+
+</Project>

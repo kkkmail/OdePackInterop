@@ -7,16 +7,13 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <Compile Include="Elevation.fs" />
         <Compile Include="OdeTestRunner.fs" />
         <Compile Include="Program.fs" />
     </ItemGroup>
 
     <ItemGroup>
         <ProjectReference Include="..\OdePackInterop\OdePackInterop.csproj" />
-    </ItemGroup>
-
-    <ItemGroup>
-        <PackageReference Update="FSharp.Core" Version="10.0.101" />
     </ItemGroup>
 
 </Project>

@@ -1,5 +1,5 @@
 # OdePackInterop
-This is a simple C# / F# NET9 interop with [FORTRAN ODE Solver DLSODE](https://computing.llnl.gov/projects/odepack) aimed at solving very large systems of potentially stiff ODEs (like in chemical systems) where the number of variables is ![formula](https://render.githubusercontent.com/render/math?math=\sim%2010^5) or more. 
+This is a simple C# / F# NET10 interop with [FORTRAN ODE Solver DLSODE](https://computing.llnl.gov/projects/odepack) aimed at solving very large systems of potentially stiff ODEs (like in chemical systems) where the number of variables is ![formula](https://render.githubusercontent.com/render/math?math=\sim%2010^5) or more. 
 
 An alternative could be to use [SUNDIALS](https://computing.llnl.gov/projects/sundials), which is a newer C port of various FORTRAN solvers. However, since SUNDIALS is written in C, an attempt to create a NET5 interop results in **_C++/CLI E0337 "Linkage specification is incompatible"_** error, which is [a known issue but without a publicly available solution](https://developercommunity.visualstudio.com/t/ccli-e0337-linkage-specification-is-incompatible/919335) as of March 14, 2021.
 
@@ -138,3 +138,9 @@ This makes the following combinations as clear winners:
 
 # Compiler and build
 [Intel FORTRAN compiler](https://software.intel.com/content/www/us/en/develop/tools/oneapi/components/fortran-compiler.html) was used to compile FORTRAN code. File `ODEPACK\dependencies.txt` contains dependencies of compiled DLL and folder `DLLs` contains some of them. Solution was tested only in `x64` mode and Release mode is recommended as it is not possible to debug in FORTRAN code from C# interop anyway.
+
+# Versions
+The version is `<FSharp.Core version>.<build>`: the scheme of the Softellect packages. The build number only goes up. No project file carries a version number; `OdePackInterop/BuildInfo.ps1` holds it and the root `Directory.Build.props` reads it. To take the next version, delete `OdePackInterop/.version-update-lock`, run `dotnet fsi PreBuild/IncrementBuildNumber.fsx`, then build. A build refuses to compile while the lock is missing. To move to a newer FSharp.Core, change `FSharpCoreImplicitPackageVersion` in the root `Directory.Build.props` and take a bump.
+
+# Code analysis
+The F# project `OdePackInteropFSharpTest` is held to the Softellect elevation analyzers (`Softellect.Analyzers`). File `.elevation-analyzers.json` says what they apply to. The instructions for running them and for fixing what they find are in `C:/GitHub/Softellect/Analyzers/README.md`.
